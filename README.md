@@ -9,8 +9,12 @@ Recipe-based color grading for DaVinci Resolve **free** (21.1+).
 Principles: schema-first, immutable recipes, TDD, atomic commits.
 
 ## Dev
+Needs **Python 3.11+** (macOS system Python 3.9 is too old: `brew install python@3.12`).
+
 ```
-python -m venv .venv && . .venv/bin/activate
+python3.12 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 pytest
 ```
+
+See `docs/HANDOFF.md` for decisions and next steps.
