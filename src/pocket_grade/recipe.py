@@ -6,10 +6,28 @@ nodes) only read it. Recipes are immutable: every change returns a new one.
 
 from __future__ import annotations
 
+import hashlib
+import json
 from enum import StrEnum
 from typing import Annotated, Any
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+SCHEMA_VERSION = "1.0"
+
+
+class UnsupportedSchemaVersion(ValueError):
+    """Recipe JSON has no version, or a major version this code can't read."""
+
+
+def _check_version(v: Any) -> str:
+    if not isinstance(v, str) or "." not in v:
+        raise UnsupportedSchemaVersion(f"missing or malformed schema_version: {v!r}")
+    if v.split(".")[0] != SCHEMA_VERSION.split(".")[0]:
+        raise UnsupportedSchemaVersion(
+            f"schema_version {v} not supported (this code reads {SCHEMA_VERSION})"
+        )
+    return v
 
 
 class CameraProfile(StrEnum):
@@ -54,9 +72,32 @@ MAX_SHIFTERS = 6
 
 
 class GradeRecipe(_Frozen):
+    schema_version: str = SCHEMA_VERSION
     camera: CameraProfile = CameraProfile.REC709
     basic: Basic = Basic()
     shifters: Annotated[tuple[HueShift, ...], Field(max_length=MAX_SHIFTERS)] = ()
 
+    @field_validator("schema_version")
+    @classmethod
+    def _supported(cls, v: str) -> str:
+        return _check_version(v)
+
     def with_basic(self, **changes: Any) -> GradeRecipe:
         return self.with_(basic=self.basic.with_(**changes))
+
+    # --- IO -------------------------------------------------------------------
+
+    def to_json(self) -> str:
+        return self.model_dump_json()
+
+    @classmethod
+    def from_json(cls, text: str) -> GradeRecipe:
+        data = json.loads(text)
+        _check_version(data.get("schema_version"))  # clear error before validation
+        # same major = readable; store it as the version this code writes
+        return cls.model_validate({**data, "schema_version": SCHEMA_VERSION})
+
+    def content_hash(self) -> str:
+        """Stable 12-hex-char id: same recipe -> same LUT file names."""
+        canonical = json.dumps(self.model_dump(mode="json"), sort_keys=True, separators=(",", ":"))
+        return hashlib.sha256(canonical.encode()).hexdigest()[:12]
