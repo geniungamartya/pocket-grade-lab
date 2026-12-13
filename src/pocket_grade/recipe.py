@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 from enum import StrEnum
+from pathlib import Path
 from typing import Annotated, Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -101,3 +102,25 @@ class GradeRecipe(_Frozen):
         """Stable 12-hex-char id: same recipe -> same LUT file names."""
         canonical = json.dumps(self.model_dump(mode="json"), sort_keys=True, separators=(",", ":"))
         return hashlib.sha256(canonical.encode()).hexdigest()[:12]
+
+
+# --- CopyCat input -----------------------------------------------------------------
+
+REFERENCE_SUFFIXES = frozenset({".jpg", ".jpeg", ".png"})
+
+
+class CopyCatRequest(_Frozen):
+    """What CopyCat needs. Its output is always a GradeRecipe, never nodes or LUTs."""
+
+    reference_path: Path
+    camera: CameraProfile = CameraProfile.REC709
+    strength: float = _num(0.0, 1.0, 0.8)
+    separate_skin: bool = False
+    protect_skin: bool = True
+
+    @field_validator("reference_path")
+    @classmethod
+    def _image_type(cls, p: Path) -> Path:
+        if p.suffix.lower() not in REFERENCE_SUFFIXES:
+            raise ValueError(f"reference must be JPEG or PNG, got {p.name!r}")
+        return p
