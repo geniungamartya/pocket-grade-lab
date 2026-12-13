@@ -32,10 +32,9 @@ findings and the next steps.
 
 ## Commands
 ```bash
-python3.12 -m venv .venv && source .venv/bin/activate   # Python >= 3.11
-pip install -e ".[dev]"
-pytest                                                   # unit tests
-DRX_SAMPLES_DIR=/path/to/drx/folder pytest tests/drx/test_real_samples.py
+pixi install                                             # Python 3.12 env (conda-forge) + editable package + pytest
+pixi run test                                            # unit tests
+DRX_SAMPLES_DIR=/path/to/drx/folder pixi run test-real   # local real-file tests
 ```
 
 ## Layout

@@ -9,12 +9,11 @@ Recipe-based color grading for DaVinci Resolve **free** (21.1+).
 Principles: schema-first, immutable recipes, TDD, atomic commits.
 
 ## Dev
-Needs **Python 3.11+** (macOS system Python 3.9 is too old: `brew install python@3.12`).
+Uses [Pixi](https://pixi.sh) (`brew install pixi`): it installs Python 3.12 for the project, so the macOS system Python 3.9 is never used.
 
 ```
-python3.12 -m venv .venv && . .venv/bin/activate
-pip install -e ".[dev]"
-pytest
+pixi install
+pixi run test
 ```
 
 See `docs/HANDOFF.md` for decisions and next steps.
