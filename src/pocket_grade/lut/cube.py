@@ -30,9 +30,36 @@ class Lut3D(BaseModel):
         arr.setflags(write=False)
         return arr
 
+    @classmethod
+    def identity(cls, n: int, title: str | None = None) -> Lut3D:
+        axis = np.linspace(0.0, 1.0, n)
+        r, g, b = np.meshgrid(axis, axis, axis, indexing="ij")
+        return cls(table=np.stack([r, g, b], axis=-1), title=title)
+
     @property
     def size(self) -> int:
         return self.table.shape[0]
+
+    def apply(self, rgb: np.ndarray) -> np.ndarray:
+        """Trilinear lookup. ``rgb`` has shape ``(..., 3)``; returns a new array."""
+        n = self.size
+        x = np.asarray(rgb, dtype=np.float64) * (n - 1)
+        i0 = np.clip(np.floor(x).astype(np.intp), 0, n - 2)
+        f = x - i0  # fraction inside the cell, per channel
+        r0, g0, b0 = i0[..., 0], i0[..., 1], i0[..., 2]
+        fr, fg, fb = (f[..., k : k + 1] for k in range(3))
+        t = self.table
+
+        def corner(dr: int, dg: int, db: int) -> np.ndarray:
+            return t[r0 + dr, g0 + dg, b0 + db]
+
+        c00 = corner(0, 0, 0) * (1 - fr) + corner(1, 0, 0) * fr
+        c10 = corner(0, 1, 0) * (1 - fr) + corner(1, 1, 0) * fr
+        c01 = corner(0, 0, 1) * (1 - fr) + corner(1, 0, 1) * fr
+        c11 = corner(0, 1, 1) * (1 - fr) + corner(1, 1, 1) * fr
+        c0 = c00 * (1 - fg) + c10 * fg
+        c1 = c01 * (1 - fg) + c11 * fg
+        return c0 * (1 - fb) + c1 * fb
 
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, Lut3D):
