@@ -65,6 +65,48 @@ CopyCat ─┘        │
 - DRX codec (container/body/wire): done, tested (+ local real-file test).
 - `docs/drx_calibration.md`: export checklist for the owner.
 - `spike/pocket_spike.lua`, `spike/py_probe.py`: not run yet.
+- `spike/inspect_drx.py`: read-only DRX probe (node labels + text values).
+  In CinePrint files nodes sit under body field 1 -> field 7 ("(top) 1.7.6").
+- **Route A, whole-job LUTs for CapCut: done** (`src/pocket_grade/lut/`), see 5b.
+
+## 5b. Route A: whole-job `.cube` LUTs (Dec 2026)
+Goal: DJI Osmo Pocket 4P footage -> CinePrint35 look -> Rec.709, one cube per
+(stock x profile), for editors like CapCut.
+
+Chain (per 33-pt grid point):
+```
+D-Log  : D-Log decode -> lin D-Gamut -> matrix -> lin AWG3 -> LogC3 EI800 -> Alexa {stock} OSM.cube
+Normal : Rec709 g2.4 decode -> lin Rec709 -> matrix -> AWG3 -> LogC3 EI800 -> Alexa {stock} OSM.cube
+```
+- CinePrint35 working space = ARRI LogC3 EI800 / AWG3. The zip's "On Set
+  Monitoring" LUTs (`OSM - Arri Alexa LogC3/Alexa {160T,250D,500T} OSM.cube`)
+  are LogC3 -> look -> Rec.709, plain 33-pt 3D (no shaper).
+- Grain/halation/gate weave can't live in a LUT: 16mm vs 35mm = same cube.
+- Gamut matrices are derived from primaries (published DJI/ARRI matrices are
+  rounded: white drifts ~2e-4, no exact inverse).
+- Input clamped to [0,1] before lookup: saturated D-Log corners land far
+  outside AWG3 (LogC3 down to -7.6).
+
+Commands (outputs are derived from a paid product: `out/`, `misc/` are gitignored):
+```bash
+pixi run python -m pocket_grade.lut.cli --osm-dir "<...>/OSM - Arri Alexa LogC3" --out out
+pixi run python -m pocket_grade.lut.preview --clips misc --luts out --out misc/preview
+```
+Preview = ffmpeg `lut3d` (trilinear), one PNG per clip: before | 160T | 250D | 500T.
+Profile comes from the DJI tag `com.dji.camera.ColorGammaSxS`
+(`D-Log` / `Rec.709`); no tag (iPhone SDR) = Normal.
+
+Status / known gaps:
+- **D-Log**: looks right on real clips (mid grey lands on CinePrint's grey).
+- **Normal**: darker, highlights cap at ~0.75. CinePrint's own Rec709
+  PowerGrade `ToLogC` CST has **Inverse OOTF on** and `satMax 1.2`; we don't
+  model that. Owner decided: **leave it**, fix by hand in the editor / lower
+  LUT strength. Exact fix if ever needed: export a 33-pt LUT of that CST from
+  Resolve (Generate LUT) and use it as the Normal -> LogC3 stage.
+- **D-Log 2**: skipped (no public curve; option: port DJI's D-Log2 DCTL).
+- **Not verified**: CapCut's range handling (video vs full) and interpolation.
+  ffmpeg/Resolve scale video range to 0..1 before the LUT; D-Log previews
+  suggest that's right.
 
 ## 6. Waiting on the owner (Mac, Resolve 21.1 free)
 1. **Import test** of `TEST_A_reencoded.drx` (only re-compressed) and
@@ -90,7 +132,7 @@ CopyCat ─┘        │
 Later: MCP wrapper so an AI agent can grade (DRX route works on free).
 
 ## 8. Open questions
-- DJI: **D-Log or D-Log M**? Which camera/drone?
+- DJI: answered: **Osmo Pocket 4P**, profiles Normal, D-Log (D-Log 2 later).
 - Working space: DaVinci Intermediate/DWG vs ACEScct.
 
 ## 9. References
