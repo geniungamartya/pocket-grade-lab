@@ -9,3 +9,4 @@ dist/
 # local-only samples (videos, third-party LUTs/PowerGrades)
 misc/
 .DS_Store
+out/
