@@ -25,3 +25,8 @@ def logc3_encode(linear: np.ndarray) -> np.ndarray:
             x, firmware="SUP 3.x", method="Linear Scene Exposure Factor", EI=LOGC3_EI
         )
     )
+
+
+def rec709_g24_decode(code: np.ndarray) -> np.ndarray:
+    """Rec.709 / Gamma 2.4 code value -> linear (pure power, as Resolve CST)."""
+    return np.asarray(code, dtype=np.float64) ** 2.4
