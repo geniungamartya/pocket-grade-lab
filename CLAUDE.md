@@ -45,5 +45,9 @@ DRX_SAMPLES_DIR=/path/to/drx/folder pixi run test-real   # local real-file tests
   `container.py` (XML text <-> hex bodies, byte-identical),
   `body.py` (0x81 + zstd <-> raw bytes),
   `wire.py` (lossless schema-less protobuf).
+- `src/pocket_grade/lut/`: whole-job LUTs (route A, CapCut):
+  `cube.py` (`Lut3D`, .cube I/O, trilinear `apply`), `curves.py`,
+  `gamut.py`, `bake.py` (camera -> LogC3/AWG3 -> look), `cli.py`, `preview.py`.
 - `spike/`: throwaway Resolve capability probes (Lua + Python).
+- `misc/` (gitignored): local sample clips; `out/` (gitignored): baked cubes.
 - `docs/`: `HANDOFF.md`, `drx_calibration.md`.

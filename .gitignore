@@ -5,3 +5,8 @@ __pycache__/
 build/
 dist/
 .pixi/
+
+# local-only samples (videos, third-party LUTs/PowerGrades)
+misc/
+.DS_Store
+out/

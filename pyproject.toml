@@ -3,7 +3,7 @@ name = "pocket-grade-lab"
 version = "0.1.0"
 description = "Recipe-based color grading engine + CopyCat for DaVinci Resolve (free)"
 requires-python = ">=3.11"
-dependencies = ["pydantic>=2.7", "zstandard>=0.22"]
+dependencies = ["pydantic>=2.7", "zstandard>=0.22", "numpy>=1.26", "colour-science>=0.4.4"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
