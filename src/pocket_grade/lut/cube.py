@@ -41,9 +41,13 @@ class Lut3D(BaseModel):
         return self.table.shape[0]
 
     def apply(self, rgb: np.ndarray) -> np.ndarray:
-        """Trilinear lookup. ``rgb`` has shape ``(..., 3)``; returns a new array."""
+        """Trilinear lookup. ``rgb`` has shape ``(..., 3)``; returns a new array.
+
+        Input is clamped to [0, 1] (NaN -> 0) first: no extrapolation.
+        """
         n = self.size
-        x = np.asarray(rgb, dtype=np.float64) * (n - 1)
+        clean = np.nan_to_num(np.asarray(rgb, dtype=np.float64), nan=0.0)
+        x = np.clip(clean, 0.0, 1.0) * (n - 1)
         i0 = np.clip(np.floor(x).astype(np.intp), 0, n - 2)
         f = x - i0  # fraction inside the cell, per channel
         r0, g0, b0 = i0[..., 0], i0[..., 1], i0[..., 2]

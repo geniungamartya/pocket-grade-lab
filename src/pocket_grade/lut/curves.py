@@ -20,11 +20,13 @@ def dlog_decode(code: np.ndarray) -> np.ndarray:
 def logc3_encode(linear: np.ndarray) -> np.ndarray:
     """Scene linear -> ARRI LogC3 EI 800 code value (0.18 -> ~0.391)."""
     x = np.asarray(linear, dtype=np.float64)
-    return np.asarray(
-        log_encoding_ARRILogC3(
-            x, firmware="SUP 3.x", method="Linear Scene Exposure Factor", EI=LOGC3_EI
+    # colour evaluates both segments; log10 of the negative side is discarded.
+    with np.errstate(invalid="ignore", divide="ignore"):
+        return np.asarray(
+            log_encoding_ARRILogC3(
+                x, firmware="SUP 3.x", method="Linear Scene Exposure Factor", EI=LOGC3_EI
+            )
         )
-    )
 
 
 def rec709_g24_decode(code: np.ndarray) -> np.ndarray:
